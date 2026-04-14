@@ -1,0 +1,24 @@
+# Platform-specific / regenerable dependencies — fetched by scripts/bootstrap.sh
+/esp-idf-v5.5.4/
+/.espressif-local/
+/esp-brookesia/
+/Waveshare-ESP32-components/
+/old_screenshots/
+
+# Project-level build artifacts
+brookesia-waveshare-starter/build/
+brookesia-waveshare-starter/managed_components/
+brookesia-waveshare-starter/.venv/
+brookesia-waveshare-starter/.cache/
+brookesia-waveshare-starter/logs/
+brookesia-waveshare-starter/sdkconfig
+brookesia-waveshare-starter/sdkconfig.old
+
+# Secrets
+brookesia-waveshare-starter/main/wifi_credentials.h
+
+# Editor / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Persistent serial logger — tails /dev/ttyACM0 to logs/serial.log and
+# reconnects automatically when the board resets / USB disappears.
+# Usage:  ./scripts/serial-log            (stream to terminal + file)
+#         ./scripts/serial-log --bg       (detach; tail logs/serial.log later)
+
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PORT="${ESPHA_PORT:-/dev/ttyACM0}"
+LOG_DIR="${ROOT}/logs"
+LOG_FILE="${LOG_DIR}/serial.log"
+PID_FILE="${LOG_DIR}/serial-log.pid"
+mkdir -p "${LOG_DIR}"
+
+run_loop() {
+    "${ROOT}/.venv/bin/python" -u -c "
+import serial, sys, time
+port = '${PORT}'
+while True:
+    try:
+        s = serial.Serial(port, 115200, timeout=0.5)
+    except Exception as e:
+        sys.stdout.write(f'*** waiting for {port}: {e}\n'); sys.stdout.flush()
+        time.sleep(1)
+        continue
+    sys.stdout.write(f'*** opened {port} at {time.strftime(\"%H:%M:%S\")}\n'); sys.stdout.flush()
+    while True:
+        try:
+            d = s.read(4096)
+        except Exception as e:
+            sys.stdout.write(f'*** read error: {e}\n'); sys.stdout.flush()
+            break
+        if d:
+            sys.stdout.buffer.write(d); sys.stdout.flush()
+    try: s.close()
+    except: pass
+    time.sleep(1)
+"
+}
+
+if [[ "${1:-}" == "--bg" ]]; then
+    if [[ -f "${PID_FILE}" ]] && kill -0 "$(cat "${PID_FILE}")" 2>/dev/null; then
+        echo "already running (pid $(cat "${PID_FILE}")); tail -F ${LOG_FILE}"
+        exit 0
+    fi
+    ROOT="${ROOT}" PORT="${PORT}" nohup bash "$0" --child >> "${LOG_FILE}" 2>&1 &
+    echo $! > "${PID_FILE}"
+    echo "serial logger pid $(cat "${PID_FILE}") → ${LOG_FILE}"
+elif [[ "${1:-}" == "--child" ]]; then
+    run_loop
+elif [[ "${1:-}" == "--stop" ]]; then
+    if [[ -f "${PID_FILE}" ]]; then
+        kill "$(cat "${PID_FILE}")" 2>/dev/null && echo "stopped"
+        rm -f "${PID_FILE}"
+    fi
+else
+    run_loop 2>&1 | tee -a "${LOG_FILE}"
+fi

@@ -1,0 +1,40 @@
+diff --git a/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c b/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c
+index 7a73de3..b845b41 100644
+--- a/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c
++++ b/bsp/esp32_s3_touch_amoled_1_8/esp32_s3_touch_amoled_1_8.c
+@@ -493,8 +493,15 @@ static lv_display_t *bsp_display_lcd_init()
+             .mirror_y = false,
+         },
+         .flags = {
+-            .sw_rotate = true,
+-            .buff_dma = false,
++            // Local patch (espha): sw_rotate=false avoids esp_lvgl_port allocating
++            // a second DMA-capable rotation buffer (OOMs once buff_dma=true below).
++            // Panel has no hardware rotation. See DISPLAY_BRINGUP_NOTES.md.
++            .sw_rotate = false,
++            // Local patch (espha): draw buffer must live in MALLOC_CAP_DMA. Default
++            // (false) lands it in MALLOC_CAP_DEFAULT; SPI master then allocates a
++            // ~buffer-sized DMA shadow per flush which fails intermittently under
++            // heap pressure (Brookesia + Wi-Fi) -> dropped strips / horizontal bars.
++            .buff_dma = true,
+ #if CONFIG_BSP_DISPLAY_LVGL_PSRAM
+             .buff_spiram = false,
+ #endif
+@@ -525,7 +532,16 @@ static lv_display_t *bsp_display_lcd_init()
+     ESP_LOGW(TAG, "CONFIG_BSP_LCD_RGB_BOUNCE_BUFFER_MODE");
+ #endif
+ 
+-    return lvgl_port_add_disp_rgb(&disp_cfg, &rgb_cfg);
++    // Local patch (espha): this is a QSPI SPI panel, not RGB parallel.
++    // lvgl_port_add_disp_rgb() tags the display DISP_TYPE_RGB, which makes
++    // esp_lvgl_port's flush callback fire lv_disp_flush_ready() synchronously
++    // right after esp_lcd_panel_draw_bitmap(). On SPI that call is async (DMA
++    // queued), so LVGL races into the next strip before DMA drains -> pink/
++    // yellow/green stripe corruption. lvgl_port_add_disp() registers an
++    // on_color_trans_done callback that fires flush_ready when DMA truly
++    // completes. See DISPLAY_BRINGUP_NOTES.md.
++    (void)rgb_cfg;
++    return lvgl_port_add_disp(&disp_cfg);
+ }
+ 
+ static lv_indev_t *bsp_display_indev_init(lv_display_t *disp)

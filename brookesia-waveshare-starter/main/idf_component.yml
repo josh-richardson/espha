@@ -1,0 +1,25 @@
+## IDF Component Manager Manifest File
+dependencies:
+  waveshare/esp32_s3_touch_amoled_1_8:
+    version: "*"
+    override_path: "../../Waveshare-ESP32-components/bsp/esp32_s3_touch_amoled_1_8"
+
+  espressif/brookesia_lib_utils:
+    version: "*"
+    override_path: "../../esp-brookesia/utils/brookesia_lib_utils"
+
+  espressif/brookesia_service_manager:
+    version: "*"
+    override_path: "../../esp-brookesia/service/brookesia_service_manager"
+
+  espressif/brookesia_service_custom:
+    version: "*"
+    override_path: "../../esp-brookesia/service/brookesia_service_custom"
+
+  espressif/brookesia_service_nvs:
+    version: "*"
+    override_path: "../../esp-brookesia/service/brookesia_service_nvs"
+
+  espressif/brookesia_service_wifi:
+    version: "*"
+    override_path: "../../esp-brookesia/service/brookesia_service_wifi"

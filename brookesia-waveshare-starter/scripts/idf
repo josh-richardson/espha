@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export IDF_PATH="${ROOT}/../esp-idf-v5.5.4"
+export IDF_TOOLS_PATH="${ROOT}/../.espressif-local"
+export IDF_PYTHON_ENV_PATH="${ROOT}/.venv"
+
+# Capture export output once so we can surface idf_tools errors instead of
+# silently producing zero env (e.g. missing tool installs hide stderr behind 2>/dev/null).
+_export_output="$("${ROOT}/.venv/bin/python" "${IDF_PATH}/tools/idf_tools.py" \
+  --non-interactive export --format key-value 2>&1)" || {
+  echo "scripts/idf: idf_tools.py export failed:" >&2
+  echo "${_export_output}" >&2
+  exit 1
+}
+
+while IFS='=' read -r key value; do
+  case "${key}" in
+    PATH)
+      export PATH="${value//\$PATH/${PATH}}"
+      ;;
+    "")
+      ;;
+    WARNING:*|ERROR:*)
+      ;;
+    *)
+      export "${key}=${value}"
+      ;;
+  esac
+done <<< "${_export_output}"
+
+exec "${ROOT}/.venv/bin/python" "${IDF_PATH}/tools/idf.py" "$@"

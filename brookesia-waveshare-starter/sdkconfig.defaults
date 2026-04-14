@@ -1,0 +1,29 @@
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_BSP_SPIFFS_PARTITION_LABEL="storage"
+CONFIG_BSP_SPIFFS_MOUNT_POINT="/spiffs"
+
+# PSRAM (octal, 80MHz). Needed for LVGL buffers and general headroom.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# esp-brookesia service_manager expects these; match its example sdkconfig.
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+# brookesia_service_wifi dispatches calls on the system event task; bump its stack.
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096
+
+# Partial-buffer mode. Do NOT enable BSP_DISPLAY_LVGL_AVOID_TEAR / FULL_REFRESH:
+# the Waveshare BSP implements them via lvgl_port_add_disp_rgb(), which assumes
+# an RGB panel and hangs on this SH8601 QSPI panel. Partial mode works once we
+# install a 2-pixel rounder on the LVGL display (done in main.cpp).
+CONFIG_BSP_LCD_RGB_BUFFER_NUMS=1
+CONFIG_BSP_DISPLAY_LVGL_BUF_HEIGHT=100
+
+# LVGL fonts. Default is 14; we use 18 as UI baseline and 28 for the title.
+CONFIG_LV_FONT_MONTSERRAT_18=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_DEFAULT_MONTSERRAT_18=y

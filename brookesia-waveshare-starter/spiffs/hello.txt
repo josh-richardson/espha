@@ -1,0 +1,3 @@
+This file is packaged into the SPIFFS storage partition.
+
+Use /spiffs for small assets, text files, and configuration during development.
