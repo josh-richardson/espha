@@ -36,12 +36,18 @@ for the project; and installs the ESP-IDF toolchain under
 `.espressif-local/` (~4 GB, platform-specific).
 
 Then drop your credentials into `brookesia-waveshare-starter/main/wifi_credentials.h`
-(a placeholder is created by the bootstrap):
+— this file is **gitignored** (never committed) and a placeholder stub is
+created by the bootstrap on first run:
 
 ```c
+#pragma once
 #define WIFI_SSID "your-ssid"
 #define WIFI_PASS "your-pass"
 ```
+
+If the file is missing at build time, `main.cpp` falls back to empty
+defaults and the on-screen Connect button reports "No credentials
+configured" at runtime.
 
 ## Build / flash / monitor
 
